@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Kaboom 6</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Open+Sans:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --peach: #FFAC6E; --cream: #FFF4B5; --mint: #8ED193; --dark-mint: #5A8F5E;
+            --soft-red: #FF8A8A; --board-orange: #FFAC6E;
+            --bg-gradient: linear-gradient(135deg, #FFF5E1 0%, #E8F5E9 100%);
+        }
+
+        body { margin: 0; font-family: 'Open Sans', sans-serif; background: var(--bg-gradient); display: flex;
+        flex-direction: column; align-items: center; height: 100vh; overflow: hidden; }
+
+        #setup-screen, #game-screen, #end-game { text-align: center; width: 100%; max-width: 850px; box-sizing: border-box; }
+        #setup-screen { padding: 20px; overflow-y: auto; height: 100vh; }
+        #game-screen, #end-game { display: none; padding: 10px; }
+
+        .setup-section { background: rgba(255, 255, 255, 0.7); padding: 15px; border-radius: 20px; margin-bottom: 15px; border: 2px solid white; backdrop-filter: blur(5px); }
+        h1 { font-family: 'Fredoka One'; color: var(--peach); margin: 5px; font-size: 2.5rem; }
+        
+        .team-label { font-family: 'Fredoka One'; color: var(--dark-mint); margin-top: 10px; font-size: 1.1rem; text-transform: uppercase; }
+
+        .unit-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px; }
+        .unit-btn { background: white; border: 2px solid var(--peach); padding: 8px 18px; border-radius: 12px; cursor: pointer; color: var(--peach); font-weight: bold; font-size: 0.95rem; }
+        .unit-btn.selected { background: var(--peach); color: white; transform: scale(1.05); }
+
+        .mascot-box { padding: 8px; border: 2px solid #EEE; border-radius: 12px; cursor: pointer; background: white; display: inline-block; margin: 3px; font-size: 1.8rem; }
+        .mascot-box.selected { border-color: var(--peach); background: var(--cream); transform: scale(1.1); }
+
+        .start-btn { background: var(--mint); color: white; font-family: 'Fredoka One'; font-size: 1.5rem; padding: 12px 50px; border: none; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 0 var(--dark-mint); margin-top: 10px; }
+
+        .scoreboard { display: flex; justify-content: space-around; gap: 10px; margin-bottom: 10px; }
+        .team-box { flex: 1; padding: 10px; border-radius: 20px; background: rgba(255,255,255,0.8); border: 2px solid white; display: flex; align-items: center; justify-content: center; gap: 15px; }
+        .team-box.active { background: #D1EAD3; border-color: var(--mint); transform: scale(1.03); }
+        .score { font-family: 'Fredoka One'; font-size: 1.8rem; color: var(--dark-mint); margin: 0; }
+
+        .sticks-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; background: var(--board-orange); border-radius: 25px; border: 6px solid white; }
+        .stick { background: var(--cream); height: 75px; border-radius: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-family: 'Fredoka One'; color: var(--peach); border: 2px solid #F0D38A; }
+        .stick.used { visibility: hidden; }
+
+        #timer-container { width: 100%; height: 8px; background: rgba(0,0,0,0.05); border-radius: 10px; margin: 10px 0; overflow: hidden; display: none; }
+        #timer-bar { width: 100%; height: 100%; background: var(--mint); transition: width 0.1s linear; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 100; }
+        .modal-content { background: white; padding: 25px; border-radius: 40px; max-width: 500px; width: 85%; text-align: center; border: 3px solid var(--cream); }
+        .badge { background: var(--peach); color: white; padding: 5px 15px; border-radius: 10px; font-size: 0.8rem; text-transform: uppercase; }
+        .question-text { font-size: 1.3rem; font-weight: bold; margin: 20px 0; color: #444; line-height: 1.4; }
+        .ans-box { display: none; background: #F8FDF9; padding: 15px; border-radius: 15px; border: 2px solid var(--mint); color: var(--dark-mint); margin: 15px 0; font-weight: bold; }
+        .btn-reveal { background: var(--peach); color: white; border: none; padding: 10px 20px; border-radius: 15px; font-weight: bold; cursor: pointer; width: 100%; }
+        .btn-action { border: none; padding: 10px 20px; border-radius: 15px; color: white; font-weight: bold; cursor: pointer; flex: 1; }
+    </style>
+</head>
+<body>
+
+<div id="setup-screen">
+    <h1>Kaboom 6 💣</h1>
+    <div class="setup-section">
+        <div class="team-label">Team 1 Mascot</div>
+        <div id="gridM1"></div> 
+        <div class="team-label">Team 2 Mascot</div>
+        <div id="gridM2"></div>
+    </div>
+    <div class="setup-section">
+        <div class="unit-grid" id="unitGrid"></div>
+    </div>
+    <button class="start-btn" onclick="startGame()">START GAME</button>
+</div>
+
+<div id="game-screen">
+    <div class="scoreboard">
+        <div id="t1" class="team-box active">
+            <div style="display:flex; flex-direction:column; align-items:center;">
+                <small style="font-weight:bold; color:var(--dark-mint)">TEAM 1</small>
+                <span id="dispM1" style="font-size:2rem"></span>
+            </div>
+            <div class="score" id="s1">0</div>
+        </div>
+        <div id="t2" class="team-box">
+            <div style="display:flex; flex-direction:column; align-items:center;">
+                <small style="font-weight:bold; color:var(--dark-mint)">TEAM 2</small>
+                <span id="dispM2" style="font-size:2rem"></span>
+            </div>
+            <div class="score" id="s2">0</div>
+        </div>
+    </div>
+    <div id="timer-container"><div id="timer-bar"></div></div>
+    <div class="sticks-grid" id="sticks"></div>
+</div>
+
+<div class="modal" id="modal">
+    <div class="modal-content" id="mContent"></div>
+</div>
+
+<div id="end-game">
+    <div style="font-family:'Fredoka One'; color:var(--mint); font-size:3.5rem; margin-top: 50px;">WELL DONE! ✨</div>
+    <div id="winMascot" style="font-size:6rem"></div>
+    <h2 id="winnerName" style="font-family:'Fredoka One'; color:var(--peach); font-size:2.5rem;"></h2>
+    <p id="finalScore" style="font-weight:bold; font-size:1.5rem;"></p>
+    <button class="start-btn" onclick="location.reload()">REPLAY</button>
+</div>
+
+<script>
+/* 1. VOCABULARIO TL6 */
+const vocab = [
+    // Unit 0
+    {en:"What class are you in?", es:"¿En qué clase estás?", cat:"Unit 0"},
+    {en:"I’m in year 6.", es:"Estoy en sexto curso.", cat:"Unit 0"},
+    {en:"What are you like?", es:"¿Cómo eres?", cat:"Unit 0"},
+    {en:"I’m beautiful and a little shy.", es:"Soy guapo/a y un poco tímido/a.", cat:"Unit 0"},
+    {en:"What are you good at?", es:"¿En qué eres bueno?", cat:"Unit 0"},
+    {en:"I’m good at dancing but I’m bad at rollerblading.", es:"Se me da bien bailar pero se me da mal patinar.", cat:"Unit 0"},
+    {en:"What type of books do you like?", es:"¿Qué tipo de libros te gustan?", cat:"Unit 0"},
+    {en:"I like fantasy books and detective novels.", es:"Me gustan los libros de fantasía y las novelas de detectives.", cat:"Unit 0"},
+    {en:"What do you like to do in your free time?", es:"¿Qué te gusta hacer en tu tiempo libre?", cat:"Unit 0"},
+    {en:"In my free time, I like listening to music. I am a big music fan.", es:"En mi tiempo libre me gusta escuchar música. Soy un gran fan de la música.", cat:"Unit 0"},
+    {en:"How often does he train handball?", es:"¿Con qué frecuencia entrena balonmano?", cat:"Unit 0"},
+    {en:"He is on the school basketball team.", es:"Él está en el equipo de baloncesto del colegio.", cat:"Unit 0"},
+    {en:"She writes on her blog every week.", es:"Ella escribe en su blog todas las semanas.", cat:"Unit 0"},
+    {en:"At the weekend, she usually meets her friends and plays games online.", es:"Los fines de semana ella suele quedar con sus amigos y jugar online.", cat:"Unit 0"},
+    {en:"Do you use internet for homework? Yes, I do", es:"¿Usas internet para los deberes? Sí, lo uso.", cat:"Unit 0"},
+    {en:"What’s your email address?", es:"¿Cuál es tu dirección de correo electrónico?", cat:"Unit 0"},
+    {en:"My email address is martin@gmail.com", es:"Mi dirección de correo es martin@gmail.com", cat:"Unit 0"},
+    {en:"What games do you play?", es:"¿A qué juegos juegas?", cat:"Unit 0"},
+    {en:"What are your hobbies?", es:"¿Cuáles son tus aficiones?", cat:"Unit 0"},
+    {en:"There are one hundred and sixty-eight hours in a week", es:"Hay ciento sesenta y ocho horas en una semana.", cat:"Unit 0"},
+    {en:"Mount Everest is eight thousand, eight hundred and forty-eight metres high.", es:"El Everest mide ocho mil ochocientos cuarenta y ocho metros de altura.", cat:"Unit 0"},
+    {en:"There are about six thousand, five hundred languages in the world.", es:"Hay unos seis mil quinientos idiomas en el mundo.", cat:"Unit 0"},
+    {en:"The Great Wall of China is about two thousand, three hundred years old.", es:"La Gran Muralla China tiene unos dos mil trescientos años de antigüedad.", cat:"Unit 0"},
+
+    // Unit 1
+    {en:"My school’s name is A Paz-Tintureira.", es:"El nombre de mi colegio es A Paz-Tintureira.", cat:"Unit 1"},
+    {en:"Its address is 42, Fragoselo street.", es:"Su dirección es calle Fragoselo, 42.", cat:"Unit 1"},
+    {en:"There are about 200 students and 18 teachers.", es:"Hay unos 200 alumnos y 18 profesores.", cat:"Unit 1"},
+    {en:"School starts at quarter past nine.", es:"El colegio empieza a las nueve y cuarto.", cat:"Unit 1"},
+    {en:"Lunch is at quarter past two and we go home at half past three.", es:"La comida es a las dos y cuarto y nos vamos a casa a las tres y media.", cat:"Unit 1"},
+    {en:"We have a break time at twelve o’clock.", es:"Tenemos un descanso a las doce en punto.", cat:"Unit 1"},
+    {en:"The recess is in the playground and it is 30 minutes long.", es:"El recreo es en el patio y dura 30 minutos.", cat:"Unit 1"},
+    {en:"At my school, we have got these subjects: Maths, English, Science ...", es:"En mi colegio tenemos estas asignaturas: Mates, Inglés, Ciencias...", cat:"Unit 1"},
+    {en:"There are special rooms like a library, a gym and a teacher’s room.", es:"Hay salas especiales como una biblioteca, un gimnasio y una sala de profesores.", cat:"Unit 1"},
+    {en:"There is a canteen, a big playground with a vegetable garden and a sports area too", es:"Hay un comedor, un patio grande con un huerto y también una zona deportiva.", cat:"Unit 1"},
+    {en:"There isn’t a computer room or a lab.", es:"No hay sala de ordenadores ni laboratorio.", cat:"Unit 1"},
+    {en:"The summer holidays are in July and August.", es:"Las vacaciones de verano son en julio y agosto.", cat:"Unit 1"},
+    {en:"At my school, we have got some rules.", es:"En mi colegio tenemos algunas normas.", cat:"Unit 1"},
+    {en:"We have to listen to our teachers.", es:"Tenemos que escuchar a nuestros profesores.", cat:"Unit 1"},
+    {en:"We have to work hard and do our homework every day.", es:"Tenemos que trabajar duro y hacer los deberes todos los días.", cat:"Unit 1"},
+    {en:"We have to be kind to other children.", es:"Tenemos que ser amables con los otros niños.", cat:"Unit 1"},
+    {en:"We have to help in the library.", es:"Tenemos que ayudar en la biblioteca.", cat:"Unit 1"},
+    {en:"We have to work quietly.", es:"Tenemos que trabajar en silencio.", cat:"Unit 1"},
+    {en:"Do you have to wear a uniform? No, I don’t", es:"¿Tienes que llevar uniforme? No, no tengo que.", cat:"Unit 1"},
+    {en:"We don’t have to wear a uniform.", es:"No tenemos que llevar uniforme.", cat:"Unit 1"},
+    {en:"What do you have to wear for PE?", es:"¿Qué tienes que llevar para Educación Física?", cat:"Unit 1"},
+    {en:"For PE, we have to wear tracksuit and trainers.", es:"Para E.F. tenemos que llevar chándal y zapatillas de deporte.", cat:"Unit 1"},
+    {en:"What subjects are you good at? I am good at Maths.", es:"¿Qué asignaturas se te dan bien? Soy bueno en Matemáticas.", cat:"Unit 1"},
+    {en:"What time do you have to be at school?", es:"¿A qué hora tienes que estar en el colegio?", cat:"Unit 1"},
+    {en:"Is there a gym in your school? Yes, There is.", es:"¿Hay un gimnasio en tu colegio? Sí, lo hay.", cat:"Unit 1"},
+
+    // Unit 2
+    {en:"There are some potatoes and onions in the cupboard.", es:"Hay algunas patatas y cebollas en el armario.", cat:"Unit 2"},
+    {en:"There are some eggs in the fridge too.", es:"También hay algunos huevos en la nevera.", cat:"Unit 2"},
+    {en:"There is some bread on the table.", es:"Hay algo de pan sobre la mesa.", cat:"Unit 2"},
+    {en:"There aren’t any carrots in the basket.", es:"No hay ninguna zanahoria en la cesta.", cat:"Unit 2"},
+    {en:"There aren’t any nuts in this recipe, but there is some flour.", es:"No hay frutos secos en esta receta, pero sí hay algo de harina.", cat:"Unit 2"},
+    {en:"Is there any sugar in the cupboard? Yes, there is.", es:"¿Hay azúcar en el armario? Sí, lo hay.", cat:"Unit 2"},
+    {en:"Are there any peas in the fridge? Yes, there are.", es:"¿Hay guisantes en la nevera? Sí, los hay.", cat:"Unit 2"},
+    {en:"Is there any milk in the kitchen? No, there isn’t.", es:"¿Hay leche en la cocina? No, no la hay.", cat:"Unit 2"},
+    {en:"I haven’t got any flour for the chocolate cake.", es:"No tengo nada de harina para el pastel de chocolate.", cat:"Unit 2"},
+    {en:"My favourite dish is the omelette.", es:"Mi plato favorito es la tortilla.", cat:"Unit 2"},
+    {en:"I like eating healthy food.", es:"Me gusta comer comida saludable.", cat:"Unit 2"},
+    {en:"I really like fruit and fish. I don’t like fast food / junk food.", es:"Me gusta mucho la fruta y el pescado. No me gusta la comida basura.", cat:"Unit 2"},
+    {en:"I prefer savoury food to sweet food.", es:"Prefiero la comida salada a la dulce.", cat:"Unit 2"},
+    {en:"I love pancakes and cheese pizza for dinner.", es:"Me encantan las tortitas y la pizza de queso para cenar.", cat:"Unit 2"},
+    {en:"I hate asparagus and onions, they are horrible.", es:"Odio los espárragos y las cebollas, son horribles.", cat:"Unit 2"},
+    {en:"I don’t like it because it is spicy and salty.", es:"No me gusta porque es picante y salado.", cat:"Unit 2"},
+    {en:"It’s a delicious dish made with meat and vegetables.", es:"Es un plato delicioso hecho con carne y verduras.", cat:"Unit 2"},
+    {en:"I’ve got all the ingredients for the recipe.", es:"Tengo todos los ingredientes para la receta.", cat:"Unit 2"},
+    {en:"I think Indian food is very spicy.", es:"Creo que la comida india es muy picante.", cat:"Unit 2"},
+    {en:"You can make a blueberry pie for the party.", es:"Puedes hacer un pastel de arándanos para la fiesta.", cat:"Unit 2"},
+    {en:"Can I have a ham and asparagus pizza, please?", es:"¿Puedo tomar una pizza de jamón y espárragos, por favor?", cat:"Unit 2"},
+    {en:"Do you like the food? Yes, I do", es:"¿Te gusta la comida? Sí, me gusta.", cat:"Unit 2"},
+
+    // Unit 3
+    {en:"London is the biggest city in the UK", es:"Londres es la ciudad más grande del Reino Unido.", cat:"Unit 3"},
+    {en:"The most popular museum in London is the British museum", es:"El museo más popular de Londres es el Museo Británico.", cat:"Unit 3"},
+    {en:"The highest building in Dubai is the Burj Khalifa", es:"El edificio más alto de Dubái es el Burj Khalifa.", cat:"Unit 3"},
+    {en:"Central Park is the biggest park in New York", es:"Central Park es el parque más grande de Nueva York.", cat:"Unit 3"},
+    {en:"The fastest train in the world is in China", es:"El tren más rápido del mundo está en China.", cat:"Unit 3"},
+    {en:"Mont Blanc is the highest mountain in Europe", es:"El Mont Blanc es la montaña más alta de Europa.", cat:"Unit 3"},
+    {en:"The most famous building in Paris is the Eiffel Tower", es:"El edificio más famoso de París es la Torre Eiffel.", cat:"Unit 3"},
+    {en:"Spring is the most beautiful season in my country", es:"La primavera es la estación más bonita de mi país.", cat:"Unit 3"},
+    {en:"Castrelos is the most peaceful place in Vigo", es:"Castrelos es el lugar más tranquilo de Vigo.", cat:"Unit 3"},
+    {en:"Madrid is the noisiest city in Spain", es:"Madrid es la ciudad más ruidosa de España.", cat:"Unit 3"},
+    {en:"My father is the tallest person in my family", es:"Mi padre es la persona más alta de mi familia.", cat:"Unit 3"},
+    {en:"My mother is the most intelligent person in my family", es:"Mi madre es la persona más inteligente de mi familia.", cat:"Unit 3"},
+    {en:"Where’s the scariest rollercoaster in Europe?", es:"¿Dónde está la montaña rusa que más miedo da de Europa?", cat:"Unit 3"},
+    {en:"What’s the most dangerous bridge in the world?", es:"¿Cuál es el puente más peligroso del mundo?", cat:"Unit 3"},
+    {en:"How old is the oldest museum in America?", es:"¿Cuántos años tiene el museo más antiguo de América?", cat:"Unit 3"},
+    {en:"How cold is it in winter in England?", es:"¿Qué frío hace en invierno en Inglaterra?", cat:"Unit 3"},
+    {en:"How fast does a train go?", es:"¿A qué velocidad va un tren?", cat:"Unit 3"},
+    {en:"How tall is your friend?", es:"¿Qué altura tiene tu amigo?", cat:"Unit 3"},
+    {en:"How long is the River Nile?", es:"¿Qué longitud tiene el río Nilo?", cat:"Unit 3"},
+    {en:"How high is the Statue of Liberty?", es:"¿Qué altura tiene la Estatua de la Libertad?", cat:"Unit 3"},
+    {en:"How long does a kangaroo live?", es:"¿Cuánto tiempo vive un canguro?", cat:"Unit 3"},
+    {en:"The river Thames is 346 kilometres long", es:"El río Támesis tiene 346 kilómetros de largo.", cat:"Unit 3"},
+    {en:"That skyscraper is 310 metres high", es:"Ese rascacielos tiene 310 metros de altura.", cat:"Unit 3"},
+
+    // Unit 4
+    {en:"I was at a music festival last weekend with my father.", es:"Estuve en un festival de música el pasado fin de semana con mi padre.", cat:"Unit 4"},
+    {en:"Last Monday, I bought a bag and made a cake.", es:"El lunes pasado compré un bolso e hice un pastel.", cat:"Unit 4"},
+    {en:"Yesterday, we went to a spring festival in the park.", es:"Ayer fuimos a un festival de primavera en el parque.", cat:"Unit 4"},
+    {en:"My friend made a video and I took some photos.", es:"Mi amigo hizo un vídeo y yo saqué algunas fotos.", cat:"Unit 4"},
+    {en:"It was cold, I wore a coat and a hat all day.", es:"Hacía frío, llevé abrigo y gorro todo el día.", cat:"Unit 4"},
+    {en:"We drank a hot chocolate to keep warm.", es:"Bebimos un chocolate caliente para mantener el calor.", cat:"Unit 4"},
+    {en:"They played basketball with their cousins.", es:"Ellos jugaron al baloncesto con sus primos.", cat:"Unit 4"},
+    {en:"My mother bought four tickets to go to a film festival.", es:"Mi madre compró cuatro entradas para ir a un festival de cine.", cat:"Unit 4"},
+    {en:"I made a birthday card for Susan’s birthday.", es:"Hice una tarjeta de cumpleaños para el cumpleaños de Susan.", cat:"Unit 4"},
+    {en:"He saw lots of fireworks at the weekend.", es:"Él vio muchos fuegos artificiales el fin de semana.", cat:"Unit 4"},
+    {en:"Everyone wore white clothes and hats.", es:"Todo el mundo llevó ropa blanca y gorros.", cat:"Unit 4"},
+    {en:"I had spaghetti and drank some mango juice.", es:"Comí espaguetis y bebí un poco de zumo de mango.", cat:"Unit 4"},
+    {en:"They met some friends at quarter past seven.", es:"Ellos quedaron con unos amigos a las siete y cuarto.", cat:"Unit 4"},
+    {en:"We saw a hilarious film at the cinema.", es:"Vimos una película divertidísima en el cine.", cat:"Unit 4"},
+    {en:"Musicians sang songs and played drums.", es:"Los músicos cantaron canciones y tocaron tambores.", cat:"Unit 4"},
+    {en:"Marta had an English exam yesterday.", es:"Marta tuvo un examen de inglés ayer.", cat:"Unit 4"},
+    {en:"You made a snowman in her garden.", es:"Hiciste un muñeco de nieve en su jardín.", cat:"Unit 4"},
+    {en:"Six days ago, I went to a concert.", es:"Hace seis días fui a un concierto.", cat:"Unit 4"},
+    {en:"The day after your birthday, I had a Maths exam.", es:"El día después de tu cumpleaños tuve un examen de matemáticas.", cat:"Unit 4"},
+    {en:"Two days before the party, I was ill.", es:"Dos días antes de la fiesta estuve enfermo/a.", cat:"Unit 4"},
+    {en:"The dance competition was two weeks ago.", es:"El concurso de baile fue hace dos semanas.", cat:"Unit 4"},
+    {en:"Last week, I made a delicious cake with my grandmother.", es:"La semana pasada hice un pastel delicioso con mi abuela.", cat:"Unit 4"},
+    {en:"My mother was glad because I did my homework very well.", es:"Mi madre estaba contenta porque hice mis deberes muy bien.", cat:"Unit 4"},
+
+    // Unit 5
+    {en:"My project was about children in Roman times.", es:"Mi proyecto trataba sobre los niños en la época romana.", cat:"Unit 5"},
+    {en:"The Romans built the first bridge over the River Times 2,000 years ago.", es:"Los romanos construyeron el primer puente sobre el río Támesis hace 2.000 años.", cat:"Unit 5"},
+    {en:"Romans built aqueducts, walls, roads, bridges and amphitheatres.", es:"Los romanos construyeron acueductos, murallas, calzadas, puentes y anfiteatros.", cat:"Unit 5"},
+    {en:"At the museum, I took photos of Roman coins, statues and mosaics.", es:"En el museo, saqué fotos de monedas, estatuas y mosaicos romanos.", cat:"Unit 5"},
+    {en:"I watched a documentary about people in ancient Rome.", es:"Vi un documental sobre la gente en la antigua Roma.", cat:"Unit 5"},
+    {en:"Dogs were the most popular pets.", es:"Los perros eran las mascotas más populares.", cat:"Unit 5"},
+    {en:"The coins were made of gold, silver and bronze.", es:"Las monedas estaban hechas de oro, plata y bronce.", cat:"Unit 5"},
+    {en:"I looked at some websites about Roman clothes.", es:"Miré algunos sitios web sobre la ropa romana.", cat:"Unit 5"},
+    {en:"The emperor wore a purple toga and the children wore tunics.", es:"El emperador llevaba una toga púrpura y los niños llevaban túnicas.", cat:"Unit 5"},
+    {en:"People used brooches to tie their clothes.", es:"La gente usaba broches para abrocharse la ropa.", cat:"Unit 5"},
+    {en:"What did Roman children wear?", es:"¿Qué llevaban puesto los niños romanos?", cat:"Unit 5"},
+    {en:"When did the Romans build that aqueduct?", es:"¿Cuándo construyeron los romanos ese acueducto?", cat:"Unit 5"},
+    {en:"What did they see at the museum?", es:"¿Qué vieron ellos en el museo?", cat:"Unit 5"},
+    {en:"Did they wear sandals? Yes, they did", es:"¿Llevaban sandalias? Sí, las llevaban.", cat:"Unit 5"},
+    {en:"Where did they buy fruit? They bought fruit, vegetables and fish at the market.", es:"¿Dónde compraban fruta? Ellos compraban fruta, verdura y pescado en el mercado.", cat:"Unit 5"},
+    {en:"What did they have for breakfast? Romans usually had bread for breakfast.", es:"¿Qué desayunaban ellos? Los romanos normalmente desayunaban pan.", cat:"Unit 5"},
+    {en:"Did they eat with knives and forks? No, they didn’t", es:"¿Comían ellos con cuchillo y tenedor? No, no lo hacían.", cat:"Unit 5"},
+    {en:"They usually ate with their hands.", es:"Normalmente comían con las manos.", cat:"Unit 5"},
+    {en:"They used spoons for eating soup.", es:"Usaban cucharas para comer sopa.", cat:"Unit 5"},
+    {en:"The Romans had dinner at about four o’clock in the afternoon.", es:"Los romanos cenaban sobre las cuatro de la tarde.", cat:"Unit 5"},
+    {en:"Did you go to Rome? No, I didn’t", es:"¿Fuiste a Roma? No, no fui.", cat:"Unit 5"},
+    {en:"Where did you go?", es:"¿A dónde fuiste?", cat:"Unit 5"},
+    {en:"What did you do?", es:"¿Qué hiciste?", cat:"Unit 5"},
+    {en:"Who did you go with?", es:"¿Con quién fuiste?", cat:"Unit 5"},
+
+    // Unit 6
+    {en:"Have you got plans for the summer? Yes, I have", es:"¿Tienes planes para el verano? Sí, los tengo.", cat:"Unit 6"},
+    {en:"Are you going on holiday? Yes, I am", es:"¿Te vas de vacaciones? Sí, me voy.", cat:"Unit 6"},
+    {en:"I’m going to stay at home.", es:"Me voy a quedar en casa.", cat:"Unit 6"},
+    {en:"We’re going to go to an adventure camp.", es:"Vamos a ir a un campamento de aventura.", cat:"Unit 6"},
+    {en:"At the camp, there’s a lake for swimming and go kayaking.", es:"En el campamento hay un lago para nadar y hacer kayak.", cat:"Unit 6"},
+    {en:"They’re going to have barbecues, sing songs and tell stories.", es:"Ellos van a hacer barbacoas, cantar canciones y contar historias.", cat:"Unit 6"},
+    {en:"She’s going to take a tent and a sleeping bag.", es:"Ella va a llevar una tienda de campaña y un saco de dormir.", cat:"Unit 6"},
+    {en:"He’s going to go to Paris with his family.", es:"Él va a ir a París con su familia.", cat:"Unit 6"},
+    {en:"My cousins are going to go hiking.", es:"Mis primos van a ir de senderismo.", cat:"Unit 6"},
+    {en:"My grandparents are going to visit Scotland too.", es:"Mis abuelos también van a visitar Escocia.", cat:"Unit 6"},
+    {en:"They aren’t going to stay at a hotel.", es:"Ellos no se van a quedar en un hotel.", cat:"Unit 6"},
+    {en:"You’re going to take a map, a compass and a rucksack.", es:"Vas a llevar un mapa, una brújula y una mochila.", cat:"Unit 6"},
+    {en:"He isn’t going to take a towel or a swimsuit.", es:"Él no va a llevar una toalla ni un bañador.", cat:"Unit 6"},
+    {en:"My aunt isn’t going to sleep in a tent.", es:"Mi tía no va a dormir en una tienda de campaña.", cat:"Unit 6"},
+    {en:"Is she going to visit a castle? Yes, she is", es:"¿Va ella a visitar un castillo? Sí, va a hacerlo.", cat:"Unit 6"},
+    {en:"Are they going to take a boat? No, they aren’t", es:"¿Van ellos a coger un barco? No, no van a hacerlo.", cat:"Unit 6"},
+    {en:"You should take a small rucksack with a water bottle and sun cream.", es:"Deberías llevar una mochila pequeña con una botella de agua y crema solar.", cat:"Unit 6"},
+    {en:"She should eat something cold.", es:"Ella debería comer algo frío.", cat:"Unit 6"},
+    {en:"He should drink lots of water.", es:"Él debería beber mucha agua.", cat:"Unit 6"},
+    {en:"They should take water with them.", es:"Ellos deberían llevar agua con ellos.", cat:"Unit 6"},
+    {en:"We should check the weather before we go out.", es:"Deberíamos mirar el tiempo antes de salir.", cat:"Unit 6"},
+    {en:"You shouldn’t go near animals.", es:"No deberías acercarte a los animales.", cat:"Unit 6"},
+    {en:"You shouldn’t make fires.", es:"No deberías hacer fuegos.", cat:"Unit 6"},
+    {en:"You shouldn’t drop litter.", es:"No deberías tirar basura.", cat:"Unit 6"},
+    {en:"You shouldn’t leave gates open.", es:"No deberías dejar las puertas abiertas.", cat:"Unit 6"}
+];
+
+const mascots = ["🦊","🐼","🤖","🦖","🦄","🦁","🐯","🐶"];
+let teamChoices = ["🦊", "🐼"], selectedUnits = [], teamScores = [0, 0], activeTeam = 0, cardsOpened = 0, timerInt;
+
+function initSetup() {
+    const grid1 = document.getElementById('gridM1'), grid2 = document.getElementById('gridM2');
+    mascots.forEach(m => {
+        const d1 = document.createElement('div'); d1.className = 'mascot-box'; d1.innerHTML = `<span>${m}</span>`;
+        d1.onclick = () => { teamChoices[0]=m; grid1.querySelectorAll('.mascot-box').forEach(x=>x.classList.remove('selected')); d1.classList.add('selected'); };
+        grid1.appendChild(d1);
+        const d2 = document.createElement('div'); d2.className = 'mascot-box'; d2.innerHTML = `<span>${m}</span>`;
+        d2.onclick = () => { teamChoices[1]=m; grid2.querySelectorAll('.mascot-box').forEach(x=>x.classList.remove('selected')); d2.classList.add('selected'); };
+        grid2.appendChild(d2);
+    });
+    const categories = [...new Set(vocab.map(v => v.cat))];
+    categories.forEach(n => {
+        const b = document.createElement('div'); b.className = 'unit-btn'; b.innerText = n;
+        b.onclick = () => { b.classList.toggle('selected'); toggleUnit(n); };
+        document.getElementById('unitGrid').appendChild(b);
+    });
+}
+
+function toggleUnit(n) { selectedUnits.includes(n) ? selectedUnits = selectedUnits.filter(x=>x!==n) : selectedUnits.push(n); }
+function shuffle(a) { for (let i=a.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [a[i], a[j]]=[a[j], a[i]]; } }
+
+function startGame() {
+    let filtered = vocab.filter(v => selectedUnits.includes(v.cat));
+    if(filtered.length < 16) return alert("Select at least 1 unit!");
+    shuffle(filtered);
+    let selectedQ = filtered.slice(0, 16);
+    
+    const types = ['ES','EN','ORDER','FILL','NEG','FIX'];
+    let questionModes = [];
+    for(let i=0; i<3; i++) { questionModes.push('ES', 'EN', 'ORDER', 'FILL'); }
+    for(let i=0; i<2; i++) { questionModes.push('NEG', 'FIX'); }
+    shuffle(questionModes);
+
+    let deck = selectedQ.map((v, i) => ({ type: 'q', data: v, mode: questionModes[i] }));
+    deck.push({type:'swap'}, {type:'win10'}, {type:'win25'}, {type:'give'});
+    shuffle(deck);
+
+    document.getElementById('setup-screen').style.display='none';
+    document.getElementById('game-screen').style.display='block';
+    document.getElementById('dispM1').innerText=teamChoices[0];
+    document.getElementById('dispM2').innerText=teamChoices[1];
+    deck.forEach((card, i) => {
+        const s = document.createElement('div'); s.className = 'stick'; s.innerText = i+1;
+        s.onclick = () => openCard(card, s); document.getElementById('sticks').appendChild(s);
+    });
+}
+
+function openCard(card, el) {
+    if(el.classList.contains('used')) return;
+    cardsOpened++; el.classList.add('used');
+    const m = document.getElementById('modal'), content = document.getElementById('mContent');
+    m.style.display = 'flex';
+    if(card.type === 'q') {
+        const chall = getChall(card.data, card.mode);
+        startTimer();
+        content.innerHTML = `<span class="badge">${chall.type}</span><div class="question-text">${chall.q}</div>
+            <button class="btn-reveal" id="rev" onclick="showAns()">REVEAL ANSWER</button><div class="ans-box" id="ans">${chall.a}</div>
+            <div class="modal-actions" id="acts" style="display:none; gap:10px; justify-content:center; margin-top:15px;">
+                <button class="btn-action" style="background:var(--soft-red)" onclick="handleResult(false)">❌ WRONG</button>
+                <button class="btn-action" style="background:var(--mint)" onclick="handleResult(true)">✅ CORRECT</button>
+            </div>`;
+    } else { handleSpecial(card.type, content); }
+}
+
+function startTimer() {
+    const bar = document.getElementById('timer-bar'); document.getElementById('timer-container').style.display='block';
+    let w = 100; clearInterval(timerInt);
+    timerInt = setInterval(() => { w-=0.5; bar.style.width=w+'%'; if(w<=0) { clearInterval(timerInt); showAns(); } }, 75);
+}
+
+function getChall(item, mode) {
+    if(mode==='ES') return {type:"Spanish", q:item.en, a:item.es};
+    if(mode==='EN') return {type:"English", q:item.es, a:item.en};
+    if(mode==='ORDER') return {type:"Unscramble", q:item.en.split(' ').sort(()=>Math.random()-0.5).join(' / '), a:item.en};
+    if(mode==='NEG') return {type:"Negative", q:item.en, a: "(Check: don't / doesn't / wasn't / didn't / aren't...)"};
+    if(mode==='FILL') {
+        let regex = /\b(the|is|are|at|in|on|a|to|any|some|did|does|do|of|about)\b/gi;
+        let qText = item.en.replace(regex, "_______");
+        if(qText === item.en) {
+            let words = item.en.split(' ');
+            let longest = words.reduce((a, b) => a.length > b.length ? a : b);
+            qText = item.en.replace(longest, "_______");
+        }
+        return {type:"Fill Blank", q:qText, a:item.en};
+    }
+    // FIX logic
+    let fixQ = item.en.replace(/\b(wore|sang|took|built|used|bought|had|drank|stay|stayed|like|trains|writes|meets|is|are)\b/gi, (match) => match.slice(0, -1));
+    if(fixQ === item.en) fixQ = item.en.replace(/[aeiou]/i, "x");
+    return {type:"Fix Error", q:fixQ, a:item.en};
+}
+
+function showAns() { clearInterval(timerInt); document.getElementById('ans').style.display='block'; document.getElementById('rev').style.display='none'; document.getElementById('acts').style.display='flex'; }
+function handleResult(c) { if(c) teamScores[activeTeam]+=10; nextTurn(); }
+
+function handleSpecial(type, content) {
+    if(type==='swap') { 
+        [teamScores[0], teamScores[1]] = [teamScores[1], teamScores[0]];
+        content.innerHTML = `<div style="font-size:3rem">🔄</div><h2 style="font-family:'Fredoka One'; color:var(--peach);">SWAP POINTS!</h2><button class="btn-reveal" onclick="nextTurn()">OK</button>`;
+    } else if(type==='win10') {
+        teamScores[activeTeam]+=10;
+        content.innerHTML = `<div style="font-size:3rem">✨</div><h2 style="font-family:'Fredoka One'; color:var(--mint);">WIN 10 POINTS!</h2><button class="btn-reveal" onclick="nextTurn()">AWESOME!</button>`;
+    } else if(type==='win25') {
+        teamScores[activeTeam]+=25;
+        content.innerHTML = `<div style="font-size:3rem">⭐</div><h2 style="font-family:'Fredoka One'; color:var(--mint);">WIN 25 POINTS!</h2><button class="btn-reveal" onclick="nextTurn()">JACKPOT!</button>`;
+    } else if(type==='give') {
+        content.innerHTML = `<div style="font-size:3rem">🎁</div><h2 style="font-family:'Fredoka One'; color:var(--peach);">GIVE POINTS!</h2><p>Choose amount to give to other team:</p>
+            <div style="display:flex; gap:10px; justify-content:center; margin-top:15px;">
+                ${[5,10,15,20].map(p => `<button class="btn-reveal" style="width:auto; padding:10px 20px" onclick="givePoints(${p})">${p}</button>`).join('')}
+            </div>`;
+    }
+}
+
+function givePoints(p) { teamScores[activeTeam===0?1:0]+=p; nextTurn(); }
+function nextTurn() { document.getElementById('modal').style.display='none'; document.getElementById('timer-container').style.display='none'; if(cardsOpened>=20) endGame(); else { activeTeam=activeTeam===0?1:0; updateUI(); } }
+function updateUI() { document.getElementById('s1').innerText=teamScores[0]; document.getElementById('s2').innerText=teamScores[1]; document.getElementById('t1').className='team-box'+(activeTeam===0?' active':''); document.getElementById('t2').className='team-box'+(activeTeam===1?' active':''); }
+
+function endGame() {
+    document.getElementById('game-screen').style.display='none';
+    document.getElementById('end-game').style.display='block';
+    const win = teamScores[0] > teamScores[1] ? 0 : 1;
+    document.getElementById('winnerName').innerText = teamScores[0] === teamScores[1] ? "DRAW!" : `TEAM ${win+1} WINS!`;
+    document.getElementById('winMascot').innerText = teamScores[0] === teamScores[1] ? "🤝" : teamChoices[win];
+    document.getElementById('finalScore').innerText = `${teamScores[0]} - ${teamScores[1]}`;
+}
+
+initSetup();
+</script>
+</body>
+</html>
